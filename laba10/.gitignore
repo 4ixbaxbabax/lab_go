@@ -1,0 +1,19 @@
+# Build output
+bin/
+*.exe
+
+# SQLite database files
+*.db
+*.db-wal
+*.db-shm
+
+# Client session files (tokens must never be committed)
+.laba10-session*.json
+
+# Generated PKI and keys (private keys must never be committed)
+certs/
+keys/
+*.pem
+
+# Temporary files
+*.tmp

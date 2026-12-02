@@ -1,0 +1,374 @@
+openapi: 3.0.3
+info:
+  title: Users API
+  description: |
+    REST API для управления пользователями (лабораторная работа №8).
+    Сервер: Go + SQLite. Ошибки всегда возвращаются в формате
+    `{"error":{"code","message","details"}}`.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Локальный сервер
+
+tags:
+  - name: Users
+    description: Операции с пользователями
+  - name: System
+    description: Служебные эндпоинты
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Проверка живости сервера
+      operationId: health
+      responses:
+        '200':
+          description: Сервер работает
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /users:
+    get:
+      tags: [Users]
+      summary: Список пользователей с пагинацией, фильтрацией и сортировкой
+      operationId: listUsers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: name
+          in: query
+          description: Подстрока имени
+          schema:
+            type: string
+          example: ali
+        - name: email
+          in: query
+          description: Подстрока email
+          schema:
+            type: string
+        - name: age
+          in: query
+          description: Точный возраст
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 150
+        - name: min_age
+          in: query
+          description: Минимальный возраст (включительно)
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 150
+        - name: max_age
+          in: query
+          description: Максимальный возраст (включительно)
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 150
+        - name: sort
+          in: query
+          description: Поле сортировки
+          schema:
+            type: string
+            enum: [id, name, email, age, created_at]
+            default: id
+        - name: order
+          in: query
+          description: Направление сортировки
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: Страница пользователей
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags: [Users]
+      summary: Создать пользователя
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '201':
+          description: Пользователь создан
+          headers:
+            Location:
+              description: Ссылка на созданного пользователя
+              schema:
+                type: string
+                example: /users/13
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          description: Тело запроса больше 1 МиБ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Users]
+      summary: Получить пользователя по id
+      operationId: getUser
+      responses:
+        '200':
+          description: Пользователь
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Users]
+      summary: Полностью обновить пользователя
+      description: Все поля обязательны (PUT заменяет ресурс целиком).
+      operationId: updateUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '200':
+          description: Обновлённый пользователь
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags: [Users]
+      summary: Удалить пользователя
+      operationId: deleteUser
+      responses:
+        '204':
+          description: Пользователь удалён (тела нет)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Номер страницы (с 1)
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      description: Размер страницы
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: Идентификатор пользователя
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        example: 1
+
+  schemas:
+    User:
+      type: object
+      required: [id, name, email, age, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Alice Johnson
+        email:
+          type: string
+          format: email
+          example: alice@example.com
+        age:
+          type: integer
+          minimum: 1
+          maximum: 150
+          example: 28
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    UserInput:
+      type: object
+      additionalProperties: false
+      required: [name, email, age]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Ivan Petrov
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: ivan.petrov@example.com
+        age:
+          type: integer
+          minimum: 1
+          maximum: 150
+          example: 30
+
+    UserResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/User'
+
+    Pagination:
+      type: object
+      required: [page, limit, total, total_pages]
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 12
+        total_pages:
+          type: integer
+          example: 2
+
+    UserList:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: validation_failed
+        message:
+          type: string
+          example: request body contains invalid fields
+        details:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            email: email must be a valid email address
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/Error'
+
+  responses:
+    BadRequest:
+      description: Неверный запрос (битый JSON, плохой id или query-параметр)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: invalid_parameter
+              message: limit must be an integer between 1 and 100
+    NotFound:
+      description: Пользователь не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: user_not_found
+              message: user not found
+    Conflict:
+      description: Email уже занят
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: email_taken
+              message: a user with this email already exists
+              details:
+                email: email is already in use
+    UnprocessableEntity:
+      description: Ошибка валидации полей
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: validation_failed
+              message: request body contains invalid fields
+              details:
+                age: age must be between 1 and 150

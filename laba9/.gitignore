@@ -1,0 +1,14 @@
+# Build output
+bin/
+*.exe
+
+# SQLite database files
+*.db
+*.db-wal
+*.db-shm
+
+# Client session files (tokens must never be committed)
+.laba9-session*.json
+
+# Temporary files
+*.tmp

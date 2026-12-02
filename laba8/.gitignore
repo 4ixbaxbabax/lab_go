@@ -1,0 +1,15 @@
+# Database files (SQLite creates users.db plus WAL/SHM companions)
+*.db
+*.db-wal
+*.db-shm
+
+# Build output and test artifacts
+/bin/
+/tmp/
+coverage.out
+coverage.html
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp

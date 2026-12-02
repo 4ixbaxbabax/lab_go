@@ -1,0 +1,6 @@
+zad4 - 
+http://localhost:8080/hello
+curl.exe -X POST -H "Content-Type: application/json" -d "{\`"name\`": \`"Ivan\`", \`"age\`": 20}" http://localhost:8080/data
+zad6 - 
+go mod init laba7
+go get github.com/gorilla/websocket
